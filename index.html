@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>25:00 | Pomodoro Timer</title>
+    <meta name="description" content="An offline-first aesthetic Pomodoro timer and study productivity workspace.">
+    <meta name="theme-color" content="#16221b">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body data-theme="sunlitForest">
+    <div id="bg-wrapper" aria-hidden="true">
+        <div id="bg-backdrop"></div>
+        <div id="bg-photo"></div>
+        <div id="bg-scrim"></div>
+        <div id="visual-pulse"></div>
+    </div>
+
+    <header id="top">
+        <div id="top-left">
+            <div class="brand-logo" aria-label="Study With Me Pomodoro">
+                <svg class="brand-icon" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <circle cx="16" cy="17" r="11" stroke="currentColor" stroke-width="2.2"/>
+                    <path d="M16 11V17L20 19.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M12.5 3.5H19.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                    <path d="M24.5 7.5L26.5 5.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                </svg>
+                <h1 class="brand-text">studywithme<span class="brand-dot">.</span></h1>
+            </div>
+        </div>
+        <div id="top-right">
+            <div id="active-subject-wrap" class="subject-menu-wrap">
+                <button id="subject-pill" class="quiet-pill" type="button" aria-expanded="false" aria-controls="subject-menu" title="Active study subject">
+                    <span id="subject-dot" class="subject-dot"></span>
+                    <span id="subject-pill-label">general</span>
+                </button>
+                <div id="subject-menu" class="preset-menu" role="menu" aria-label="Select active subject" hidden></div>
+            </div>
+
+            <button id="hub-toggle" class="quiet-pill" type="button" title="Open Study Hub (H)">
+                <svg class="quiet-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2" y="2.5" width="5" height="5" rx="1"/>
+                    <rect x="9" y="2.5" width="5" height="5" rx="1"/>
+                    <rect x="2" y="9.5" width="5" height="5" rx="1"/>
+                    <rect x="9" y="9.5" width="5" height="5" rx="1"/>
+                </svg>
+                <span>study hub</span>
+            </button>
+
+            <div class="task-drawer-wrap">
+                <button id="tasks-toggle" class="tasks-toggle-btn" type="button" aria-expanded="false" aria-controls="tasks-panel" title="Toggle tasks (T)">
+                    <svg class="tasks-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 4.5h10M3 8h10M3 11.5h6"/>
+                    </svg>
+                    <span id="tasks-toggle-label">tasks</span>
+                </button>
+
+                <aside id="tasks-panel" class="tasks-panel" aria-label="Study tasks" hidden>
+                    <form id="task-form" class="task-form" autocomplete="off">
+                        <input id="task-input" class="task-input" type="text" placeholder="add a study task..." maxlength="120" aria-label="New study task">
+                        <div class="task-meta-inputs">
+                            <select id="task-priority-input" class="task-mini-select" aria-label="Task priority">
+                                <option value="medium">med priority</option>
+                                <option value="high">high priority</option>
+                                <option value="low">low priority</option>
+                            </select>
+                            <input id="task-deadline-input" class="task-mini-date" type="date" aria-label="Task deadline">
+                            <button type="submit" class="task-add-btn">add</button>
+                        </div>
+                    </form>
+                    <ul id="task-list" class="task-list"></ul>
+                    <div id="task-empty" class="task-empty">nothing here yet</div>
+                    <div id="task-footer" class="task-footer hidden">
+                        <button id="clear-done-tasks" class="clear-done-btn" type="button">clear completed</button>
+                    </div>
+                </aside>
+            </div>
+            <div class="preset-menu-wrap">
+                <button id="session-status" class="session-badge preset-toggle-btn" type="button" aria-expanded="false" aria-controls="preset-menu" title="Switch study preset">
+                    <span id="preset-label">pomodoro · 25/5</span>
+                    <svg class="preset-chevron" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 4.5l3 3 3-3"/>
+                    </svg>
+                </button>
+
+                <div id="preset-menu" class="preset-menu" role="menu" aria-label="Study presets" hidden>
+                    <button class="preset-option" type="button" role="menuitem" data-preset="pomodoro">
+                        <span class="preset-name">Pomodoro</span>
+                        <span class="preset-meta">25 / 5</span>
+                    </button>
+                    <button class="preset-option" type="button" role="menuitem" data-preset="library">
+                        <span class="preset-name">Library</span>
+                        <span class="preset-meta">50 / 10</span>
+                    </button>
+                    <button class="preset-option" type="button" role="menuitem" data-preset="deep">
+                        <span class="preset-name">Deep Study</span>
+                        <span class="preset-meta">90 / 15</span>
+                    </button>
+                    <button class="preset-option" type="button" role="menuitem" data-preset="sprint">
+                        <span class="preset-name">Quick Sprint</span>
+                        <span class="preset-meta">15 / 3</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main id="pomodoro-container">
+        <div id="pomodoro-durations" role="radiogroup" aria-label="Timer mode">
+            <div class="mode-option">
+                <input class="mode-input" type="radio" name="timerType" id="modePomodoro" value="pomodoro" checked>
+                <label class="mode-label btn" for="modePomodoro">Pomodoro</label>
+                <div id="pomo-counter" class="pomo-counter" aria-label="Completed pomodoros in current cycle"></div>
+            </div>
+            <div class="mode-option">
+                <input class="mode-input" type="radio" name="timerType" id="modeShort" value="short">
+                <label class="mode-label btn" for="modeShort">Short Break</label>
+            </div>
+            <div class="mode-option">
+                <input class="mode-input" type="radio" name="timerType" id="modeLong" value="long">
+                <label class="mode-label btn" for="modeLong">Long Break</label>
+            </div>
+        </div>
+
+        <div id="pinned-task" class="pinned-task hidden" aria-live="polite">
+            <span class="pinned-label">focusing on</span>
+            <span id="pinned-task-text" class="pinned-text"></span>
+            <button id="unpin-task-btn" class="unpin-btn" type="button" title="Unpin task" aria-label="Unpin task">×</button>
+        </div>
+
+        <div id="pomodoro-timer" role="timer" aria-live="off">25:00</div>
+        <div id="ends-at-row" class="ends-at-row">
+            <span id="ends-at" class="ends-at" aria-live="off"></span>
+            <button id="add-five-btn" class="micro-action-btn hidden" type="button" title="Add 5 minutes">+5m</button>
+            <button id="skip-break-btn" class="micro-action-btn hidden" type="button" title="Skip break">skip</button>
+        </div>
+        <div id="recovery-notice" class="recovery-notice hidden" role="status" aria-live="polite"></div>
+
+        <div id="pomodoro-clock-actions">
+            <button id="pomodoro-start" class="btn btn-primary" type="button" aria-label="Start timer">
+                <span id="play-icon">start</span>
+                <span id="pause-icon" class="hidden">pause</span>
+            </button>
+            <button id="pomodoro-stop" class="icon-btn" type="button" title="Reset timer (R)" aria-label="Reset timer">
+                <svg viewBox="0 0 50 50" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path d="M48.3,3.4c-0.6-0.3-1.3-0.1-1.8,0.3L42.4,8l-0.6-0.5C37.3,3.1,31.3,0.7,25,0.7c-6.5,0-12.6,2.5-17.2,7.1C3.2,12.4,0.7,18.5,0.7,25c0,6.5,2.5,12.6,7.1,17.2c4.6,4.6,10.7,7.1,17.2,7.1c6,0,11.8-2.2,16.3-6.3c0.1-0.1,0.1-0.2,0.1-0.3c0-0.1,0-0.2-0.1-0.3l-4-4c-0.2-0.2-0.4-0.2-0.5,0c-3.2,2.9-7.4,4.4-11.7,4.4c-4.8,0-9.3-1.9-12.6-5.2c-3.3-3.3-5.2-7.8-5.2-12.4c0-4.8,1.8-9.3,5.2-12.7C15.8,9,20.2,7.2,25,7.2c4.5,0,8.7,1.7,12,4.8l0.6,0.6L33,17.4c-0.5,0.5-0.6,1.1-0.3,1.8c0.3,0.6,0.8,1,1.5,1h13.6c0.9,0,1.6-0.7,1.6-1.6V4.9C49.3,4.3,48.9,3.7,48.3,3.4z"/>
+                </svg>
+            </button>
+            <button id="pomodoro-settings" class="icon-btn" type="button" title="Settings" aria-label="Open settings">
+                <svg viewBox="0 0 36 36" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path d="m34.6 23.3-3.2-2.9-.3-.3.1-.4c.1-.6.1-1.2.1-1.8 0-.6 0-1.2-.1-1.8l-.1-.4.3-.3 3.2-2.9c.3-.3.4-.7.3-1-.3-.8-.7-1.6-1.1-2.4l-.3-.6c-.5-.8-1-1.5-1.5-2.2-.2-.2-.4-.3-.7-.3H31l-4.1 1.3-.4.1-.3-.2c-.8-.6-1.9-1.3-3.1-1.8l-.3-.1-.1-.4-1-3.9c-.1-.4-.4-.7-.7-.7-1-.2-2-.2-3-.2s-2 .1-3 .2c-.4.1-.7.3-.7.7l-.9 4.2-.1.4-.4.1c-1.1.4-2.1 1-3 1.8l-.3.2-.4-.1-4-1.3h-.3c-.3 0-.5.1-.7.3-.6.7-1.1 1.4-1.6 2.2l-.3.5c-.4.8-.8 1.6-1.1 2.4-.1.3 0 .7.3 1l3.2 2.9.3.3-.1.4c-.1.6-.1 1.2-.1 1.8 0 .6 0 1.2.1 1.8l.1.4-.3.3-3.2 2.9c-.3.3-.4.7-.3 1 .3.8.7 1.6 1.1 2.4l.3.6c.4.7 1 1.5 1.5 2.2.2.2.4.3.7.3h.3l4.1-1.3.4-.1.3.2c.9.7 2 1.3 3 1.8l.4.1.1.4.9 4.2c.1.4.4.6.8.7 1 .2 1.9.2 2.9.2s2-.1 3-.2c.4-.1.7-.4.8-.7l.9-4.2.1-.4.3-.1c1.2-.5 2.2-1.1 3.1-1.8l.3-.2.4.1L31 30h.3c.3 0 .5-.1.7-.3.6-.7 1.1-1.4 1.5-2.2l.3-.6c.4-.8.8-1.6 1.1-2.4.1-.6-.1-1-.3-1.2zm-12-.7c-1.2 1.2-2.9 1.9-4.6 1.9s-3.4-.7-4.6-1.9c-1.2-1.2-1.9-2.9-1.9-4.7 0-1.7.7-3.4 1.9-4.6 1.2-1.3 2.9-1.9 4.6-1.9 1.7 0 3.4.7 4.6 1.9 1.2 1.2 1.9 2.9 1.9 4.6.1 1.8-.6 3.5-1.9 4.7z"/>
+                </svg>
+            </button>
+        </div>
+        <div id="break-nudge" class="break-nudge hidden" aria-live="polite"></div>
+    </main>
+
+    <footer id="bottom">
+        <div id="bottom-left">
+            <div class="bottom-left-controls">
+                <div class="ambient-menu-wrap">
+                    <button id="ambient-toggle" class="quiet-pill" type="button" aria-expanded="false" aria-controls="ambient-panel" title="Offline ambient sound">
+                        <svg class="quiet-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M2 6.5v3h2.8L8.5 12V4L4.8 6.5H2z"/>
+                            <path d="M11 5.5a3.5 3.5 0 010 5"/>
+                            <path d="M13 3.8a6 6 0 010 8.4"/>
+                        </svg>
+                        <span id="ambient-label">sound · off</span>
+                    </button>
+
+                    <div id="ambient-panel" class="ambient-panel" aria-label="Ambient sound controls" hidden>
+                        <div class="ambient-options">
+                            <button class="ambient-option active" type="button" data-ambient="off">Off</button>
+                            <button class="ambient-option" type="button" data-ambient="brown">Brown Noise</button>
+                            <button class="ambient-option" type="button" data-ambient="rain">Soft Rain</button>
+                        </div>
+                        <div class="ambient-volume-row">
+                            <span class="ambient-vol-label">volume</span>
+                            <input id="ambient-volume" class="form-range" type="range" min="0" max="1" step="0.05" value="0.45" aria-label="Ambient sound volume">
+                        </div>
+                    </div>
+                </div>
+                <div class="history-menu-wrap">
+                    <button id="history-toggle" class="quiet-pill" type="button" aria-expanded="false" aria-controls="history-panel" title="7-day study log & leave-by planner">
+                        <span id="daily-focus-log">today · 0m</span>
+                    </button>
+
+                    <div id="history-panel" class="history-panel" aria-label="Study history and planner" hidden>
+                        <div class="history-now-row">
+                            <span id="history-current-datetime" class="history-current-datetime"></span>
+                            <span id="history-all-time" class="history-all-time">all-time · 0m</span>
+                        </div>
+                        <div class="history-section-title">past 7 days</div>
+                        <div id="history-records" class="history-records"></div>
+                        <div class="planner-section">
+                            <div class="history-section-title">leave library by</div>
+                            <div class="planner-row">
+                                <input id="leave-by-input" class="planner-time-input" type="time" aria-label="Leave library by time">
+                                <button id="clear-leave-by" class="btn-outline-xs" type="button">clear</button>
+                            </div>
+                            <div id="planner-summary" class="planner-summary">set a time to see how many blocks fit</div>
+                        </div>
+                    </div>
+                </div>
+                <span id="hud-streak" class="hud-badge hidden" title="Current study streak"></span>
+                <span id="hud-exam" class="hud-badge hidden" title="Nearest upcoming exam"></span>
+            </div>
+            <div id="spotify-container" class="hidden">
+                <iframe id="spotify" width="300" height="80" frameborder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" data-src="https://open.spotify.com/embed/playlist/4Zjli1P13J5mmSCD5iKAXK?theme=0"></iframe>
+            </div>
+        </div>
+        <div id="bottom-mid">
+            <span id="shortcut-hint" class="shortcut-hint">Space to start/pause · R to reset · H study hub</span>
+        </div>
+        <div id="bottom-right">
+            <button id="fullscreen-btn" type="button" title="Toggle fullscreen" aria-label="Toggle fullscreen">
+                <svg viewBox="0 0 128 128" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path d="M43.42,11.89V.5H6.04C2.98,.59,.5,3.14,.5,6.19V43.42H11.89V11.89h31.53Z"/>
+                    <path d="M127.5,43.42V6.19c0-3.14-2.55-5.69-5.69-5.69h-37.23V11.89h31.53v31.53h11.39Z"/>
+                    <path d="M6.19,127.5H43.42v-11.39H11.89v-31.53H.5v37.4c.08,3.03,2.63,5.52,5.69,5.52Z"/>
+                    <path d="M84.58,116.11v11.39h37.23c3.14,0,5.69-2.55,5.69-5.69v-37.23h-11.39v31.53h-31.53Z"/>
+                </svg>
+            </button>
+        </div>
+    </footer>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle" hidden>
+        <div class="modal-backdrop" id="modalBackdrop"></div>
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 id="settingsModalTitle" class="modal-title">Settings</h2>
+                    <button type="button" class="btn-close" id="closeSettingsBtn" aria-label="Close settings"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="settings-layout">
+                        <div class="settings-tabs" role="tablist" aria-orientation="vertical">
+                            <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab="general">General</button>
+                            <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="timers">Timers</button>
+                            <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="sounds">Sounds</button>
+                        </div>
+
+                        <div class="settings-panels">
+                            <section class="tab-panel active" id="panel-general" role="tabpanel">
+                                <div class="field-group">
+                                    <label for="themeSelect" class="form-label">Select theme</label>
+                                    <select id="themeSelect" class="form-select">
+                                        <option value="sunlitForest">Sunlit Forest</option>
+                                        <option value="mistyForest">Misty Pines</option>
+                                        <option value="pineLake">Pine Lake</option>
+                                        <option value="forest">Fall Woods</option>
+                                        <option value="countryside">Nighttime Countryside</option>
+                                        <option value="paris">Rainy Paris</option>
+                                        <option value="snowygetaway">Snowy Getaway</option>
+                                        <option value="darkacademia">Dark Academia</option>
+                                        <option value="aestheticCafeteria">Warm Cafe</option>
+                                        <option value="cozyfireplace">Cozy Fireplace</option>
+                                        <option value="black">Minimal Black</option>
+                                        <option value="custom" id="customThemeOption" hidden>Custom Photo</option>
+                                    </select>
+                                </div>
+
+                                <div class="field-group">
+                                    <label for="customBgInput" class="form-label">Custom background photo</label>
+                                    <div class="custom-bg-row">
+                                        <input type="file" id="customBgInput" class="form-control" accept="image/*">
+                                        <button type="button" id="removeCustomBgBtn" class="btn-outline-sm hidden">Remove</button>
+                                    </div>
+                                    <div class="form-text">Saved locally in your browser</div>
+                                </div>
+
+                                <div class="form-switch">
+                                    <input class="switch-input" type="checkbox" id="showNotifications">
+                                    <label class="switch-label" for="showNotifications">Show browser notification when timer finishes</label>
+                                </div>
+
+                                <div class="form-switch">
+                                    <input class="switch-input" type="checkbox" id="showSpotify">
+                                    <label class="switch-label" for="showSpotify">Show Spotify lofi playlist <span class="muted-note">(requires internet)</span></label>
+                                </div>
+
+                                <div class="dashboard-custom-section">
+                                    <div class="form-label">Customize dashboard HUD</div>
+                                    <div class="dashboard-toggles-grid">
+                                        <label class="mini-check"><input type="checkbox" id="dashShowSubject"> Active subject pill</label>
+                                        <label class="mini-check"><input type="checkbox" id="dashShowGoal"> Daily goal progress</label>
+                                        <label class="mini-check"><input type="checkbox" id="dashShowStreak"> Study streak</label>
+                                        <label class="mini-check"><input type="checkbox" id="dashShowExam"> Exam countdown</label>
+                                        <label class="mini-check"><input type="checkbox" id="dashShowHints"> Keyboard hints</label>
+                                    </div>
+                                </div>
+
+                                <div class="dashboard-custom-section">
+                                    <div class="form-label">Local data backup</div>
+                                    <div class="backup-actions-row">
+                                        <button type="button" id="exportDataBtn" class="btn-outline-sm">Export JSON</button>
+                                        <label class="btn-outline-sm backup-import-label" for="importDataInput">Import JSON</label>
+                                        <input type="file" id="importDataInput" accept="application/json,.json" hidden>
+                                    </div>
+                                    <div id="backupStatusMsg" class="form-text" role="status" aria-live="polite">Export settings, tasks, history, subjects &amp; plans</div>
+                                </div>
+                            </section>
+
+                            <section class="tab-panel" id="panel-timers" role="tabpanel" hidden>
+                                <div class="timer-inputs-grid">
+                                    <div class="field-group">
+                                        <label for="pomBreakLength" class="form-label">Pomodoro</label>
+                                        <input type="number" class="form-control" id="pomBreakLength" step="1" min="1" max="90" value="25">
+                                        <div class="form-text">minutes</div>
+                                    </div>
+                                    <div class="field-group">
+                                        <label for="shortBreakLength" class="form-label">Short Break</label>
+                                        <input type="number" class="form-control" id="shortBreakLength" step="1" min="1" max="90" value="5">
+                                        <div class="form-text">minutes</div>
+                                    </div>
+                                    <div class="field-group">
+                                        <label for="longBreakLength" class="form-label">Long Break</label>
+                                        <input type="number" class="form-control" id="longBreakLength" step="1" min="1" max="90" value="15">
+                                        <div class="form-text">minutes</div>
+                                    </div>
+                                </div>
+
+                                <div class="form-switch">
+                                    <input class="switch-input" type="checkbox" id="continuousTimer">
+                                    <label class="switch-label" for="continuousTimer">
+                                        Use the Pomodoro sequence: Pomodoro → short break, repeat 4×, then one long break
+                                        <span class="sub-note">Completed Pomodoros appear as dots under "Pomodoro"</span>
+                                    </label>
+                                </div>
+                            </section>
+
+                            <section class="tab-panel" id="panel-sounds" role="tabpanel" hidden>
+                                <div class="field-group">
+                                    <label for="alertSound" class="form-label">Select alert sound</label>
+                                    <div class="sound-select-row">
+                                        <select id="alertSound" class="form-select">
+                                            <option value="chime">Shell Chimes</option>
+                                            <option value="bell">Bell</option>
+                                            <option value="windChime">Wind Chimes</option>
+                                            <option value="triangle">Triangle</option>
+                                        </select>
+                                        <button type="button" id="testSoundBtn" class="btn-outline-sm">Test</button>
+                                    </div>
+                                </div>
+
+                                <div class="form-switch">
+                                    <input class="switch-input" type="checkbox" id="playTimerSound">
+                                    <label class="switch-label" for="playTimerSound">Play sound when timer finishes</label>
+                                </div>
+
+                                <div class="form-switch">
+                                    <input class="switch-input" type="checkbox" id="visualAlert">
+                                    <label class="switch-label" for="visualAlert">Visual-only silent pulse when timer finishes</label>
+                                </div>
+
+                                <div class="field-group">
+                                    <label for="timerSoundVolume" class="form-label">Alert volume <span id="volumeValue" class="muted-note">80%</span></label>
+                                    <input type="range" class="form-range" min="0" max="1" step="0.05" id="timerSoundVolume" value="0.8">
+                                </div>
+                            </section>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" id="resetUserSettings" class="modal-btn modal-btn-danger">Reset all</button>
+                    <div class="modal-footer-right">
+                        <button type="button" id="cancelSettingsBtn" class="modal-btn modal-btn-secondary">Close</button>
+                        <button type="button" id="saveUserSettings" class="modal-btn modal-btn-primary">Save changes</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Study Hub Modal (Analytics, Heatmap, Subjects, Syllabus, Exams, Revision, Timetable, Calendar) -->
+    <div id="hubModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="hubModalTitle" hidden>
+        <div class="modal-backdrop" id="hubBackdrop"></div>
+        <div class="modal-dialog modal-dialog-wide">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 id="hubModalTitle" class="modal-title">Study Hub</h2>
+                    <button type="button" class="btn-close" id="closeHubBtn" aria-label="Close Study Hub"></button>
+                </div>
+
+                <div class="hub-nav" role="tablist" aria-label="Study Hub sections">
+                    <button class="hub-tab-btn active" type="button" role="tab" aria-selected="true" data-hub-tab="analytics">Analytics &amp; Heatmap</button>
+                    <button class="hub-tab-btn" type="button" role="tab" aria-selected="false" data-hub-tab="subjects">Subjects &amp; Syllabus</button>
+                    <button class="hub-tab-btn" type="button" role="tab" aria-selected="false" data-hub-tab="exams">Exams &amp; Revision</button>
+                    <button class="hub-tab-btn" type="button" role="tab" aria-selected="false" data-hub-tab="planner">Timetable &amp; Calendar</button>
+                </div>
+
+                <div class="modal-body hub-body">
+                    <!-- 1. Analytics, Goals, Streaks, Heatmap -->
+                    <section class="hub-panel active" id="hub-panel-analytics" role="tabpanel">
+                        <div class="hub-stats-cards">
+                            <div class="hub-card">
+                                <div class="hub-card-label">Today vs Daily Goal</div>
+                                <div id="hub-goal-stat" class="hub-card-value">0m / 4h</div>
+                                <div class="hub-progress-track"><div id="hub-goal-bar" class="hub-progress-fill"></div></div>
+                                <div class="hub-goal-edit">
+                                    <label for="dailyGoalInput">Daily goal (mins):</label>
+                                    <input id="dailyGoalInput" type="number" min="15" max="720" step="15" value="240">
+                                </div>
+                            </div>
+                            <div class="hub-card">
+                                <div class="hub-card-label">Study Streak</div>
+                                <div id="hub-streak-stat" class="hub-card-value">0 days</div>
+                                <div id="hub-best-streak" class="hub-card-sub">Best: 0 days</div>
+                            </div>
+                            <div class="hub-card">
+                                <div class="hub-card-label" id="hub-period-label">This Week</div>
+                                <div id="hub-period-total" class="hub-card-value">0m</div>
+                                <div id="hub-period-avg" class="hub-card-sub">Avg: 0m / day</div>
+                            </div>
+                        </div>
+
+                        <div class="hub-section">
+                            <div class="hub-section-header">
+                                <h3>Activity Heatmap (Last 16 Weeks)</h3>
+                                <div class="heatmap-legend">
+                                    <span>less</span>
+                                    <span class="hm-cell hm-0"></span>
+                                    <span class="hm-cell hm-1"></span>
+                                    <span class="hm-cell hm-2"></span>
+                                    <span class="hm-cell hm-3"></span>
+                                    <span class="hm-cell hm-4"></span>
+                                    <span>more</span>
+                                </div>
+                            </div>
+                            <div id="activity-heatmap" class="activity-heatmap" aria-label="Study activity heatmap"></div>
+                        </div>
+
+                        <div class="hub-section">
+                            <div class="hub-section-header">
+                                <h3>Analytics Breakdown</h3>
+                                <div class="segmented-control">
+                                    <button type="button" class="seg-btn active" data-analytics-range="week">Weekly</button>
+                                    <button type="button" class="seg-btn" data-analytics-range="month">Monthly</button>
+                                </div>
+                            </div>
+                            <div class="analytics-split">
+                                <div id="analytics-bars" class="analytics-bars"></div>
+                                <div id="analytics-subjects" class="analytics-subjects"></div>
+                            </div>
+                        </div>
+
+                        <div class="hub-section">
+                            <div class="hub-section-header">
+                                <h3>Daily Summary &amp; Insights</h3>
+                                <span id="hub-due-revisions-badge" class="hub-item-sub">0 revisions due</span>
+                            </div>
+                            <div id="hub-insights-grid" class="hub-insights-grid"></div>
+                        </div>
+                    </section>
+
+                    <!-- 2. Subjects & Syllabus Tracker -->
+                    <section class="hub-panel" id="hub-panel-subjects" role="tabpanel" hidden>
+                        <form id="subject-form" class="hub-inline-form">
+                            <input id="new-subject-name" type="text" class="form-control" placeholder="Add subject (e.g., Physics, Algorithms)..." maxlength="40" required>
+                            <input id="new-subject-color" type="color" class="color-picker" value="#6fcf97" aria-label="Subject color">
+                            <button type="submit" class="modal-btn modal-btn-primary">Add Subject</button>
+                        </form>
+                        <div id="subjects-grid" class="subjects-grid"></div>
+                    </section>
+
+                    <!-- 3. Exam Countdown & Revision Scheduler -->
+                    <section class="hub-panel" id="hub-panel-exams" role="tabpanel" hidden>
+                        <div class="hub-two-col">
+                            <div class="hub-col">
+                                <h3>Exam Countdown</h3>
+                                <form id="exam-form" class="hub-stack-form">
+                                    <input id="exam-title-input" type="text" class="form-control" placeholder="Exam name (e.g., Midterm)" maxlength="60" required>
+                                    <div class="hub-row-2">
+                                        <select id="exam-subject-select" class="form-select"></select>
+                                        <input id="exam-date-input" type="date" class="form-control" required>
+                                    </div>
+                                    <button type="submit" class="modal-btn modal-btn-primary">Add Exam</button>
+                                </form>
+                                <div id="exams-list" class="hub-list"></div>
+                            </div>
+
+                            <div class="hub-col">
+                                <h3>Revision Scheduler (Spaced Repetition)</h3>
+                                <form id="revision-form" class="hub-stack-form">
+                                    <input id="revision-topic-input" type="text" class="form-control" placeholder="Topic to revise..." maxlength="80" required>
+                                    <div class="hub-row-2">
+                                        <select id="revision-subject-select" class="form-select"></select>
+                                        <select id="revision-interval-select" class="form-select">
+                                            <option value="1">Tomorrow (+1d)</option>
+                                            <option value="3">In 3 days (+3d)</option>
+                                            <option value="7">In 1 week (+7d)</option>
+                                            <option value="14">In 2 weeks (+14d)</option>
+                                        </select>
+                                    </div>
+                                    <button type="submit" class="modal-btn modal-btn-primary">Schedule Revision</button>
+                                </form>
+                                <div id="revision-list" class="hub-list"></div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- 4. Daily Timetable & Calendar Study Planner -->
+                    <section class="hub-panel" id="hub-panel-planner" role="tabpanel" hidden>
+                        <div class="hub-two-col">
+                            <div class="hub-col">
+                                <h3>Daily Timetable</h3>
+                                <form id="timetable-form" class="hub-stack-form">
+                                    <div class="hub-row-2">
+                                        <input id="tt-start-input" type="time" class="form-control" required>
+                                        <input id="tt-end-input" type="time" class="form-control" required>
+                                    </div>
+                                    <div class="hub-row-2">
+                                        <input id="tt-title-input" type="text" class="form-control" placeholder="Study block..." maxlength="60" required>
+                                        <select id="tt-subject-select" class="form-select"></select>
+                                    </div>
+                                    <button type="submit" class="modal-btn modal-btn-primary">Add Time Block</button>
+                                    <div id="tt-error" class="inline-error hidden" role="alert"></div>
+                                </form>
+                                <div id="timetable-list" class="hub-list"></div>
+                            </div>
+
+                            <div class="hub-col">
+                                <div class="calendar-header">
+                                    <button type="button" id="cal-prev-btn" class="btn-outline-xs" aria-label="Previous month">‹</button>
+                                    <h3 id="cal-month-label">Month Year</h3>
+                                    <button type="button" id="cal-next-btn" class="btn-outline-xs" aria-label="Next month">›</button>
+                                </div>
+                                <div class="calendar-weekdays">
+                                    <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+                                </div>
+                                <div id="calendar-grid" class="calendar-grid"></div>
+                                <div class="calendar-day-detail">
+                                    <div id="cal-selected-label" class="cal-selected-label">Selected Date</div>
+                                    <form id="cal-plan-form" class="hub-inline-form">
+                                        <input id="cal-plan-input" type="text" class="form-control" placeholder="Plan for this date..." maxlength="80" required>
+                                        <button type="submit" class="btn-outline-sm">Plan</button>
+                                    </form>
+                                    <div id="cal-plan-list" class="hub-list"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="study-hub.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

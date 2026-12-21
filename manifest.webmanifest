@@ -1,0 +1,17 @@
+{
+  "name": "StudyWithMe: Focus & Study Workspace",
+  "short_name": "StudyWithMe",
+  "description": "Calm, offline-first Pomodoro timer and study productivity workspace.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#16221b",
+  "theme_color": "#16221b",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
