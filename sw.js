@@ -1,4 +1,4 @@
-const CACHE_NAME = "studywithme-v4";
+const CACHE_NAME = "studywithme-v6";
 
 const CORE_ASSETS = [
     "./",
@@ -72,19 +72,26 @@ self.addEventListener("fetch", (event) => {
     }
     if (url.origin !== self.location.origin) return;
 
-    // Network-first for navigation so updated HTML is picked up quickly when online
-    if (event.request.mode === "navigate") {
+    // Network-first for HTML, JS, CSS, and manifest so updates apply on the first reload
+    const isCodeAsset =
+        event.request.mode === "navigate" ||
+        /\.(html|js|css|webmanifest)$/i.test(url.pathname);
+
+    if (isCodeAsset) {
         event.respondWith(
             fetch(event.request)
                 .then((response) => {
                     if (response && response.ok && response.type === "basic") {
                         const copy = response.clone();
-                        caches.open(CACHE_NAME).then((cache) => cache.put("./index.html", copy));
+                        const cacheKey = event.request.mode === "navigate" ? "./index.html" : event.request;
+                        caches.open(CACHE_NAME).then((cache) => cache.put(cacheKey, copy));
                     }
                     return response;
                 })
                 .catch(async () => {
-                    const cached = (await caches.match(event.request)) || (await caches.match("./index.html"));
+                    const cached =
+                        (await caches.match(event.request)) ||
+                        (event.request.mode === "navigate" ? await caches.match("./index.html") : null);
                     return cached || new Response("Offline. Please reconnect to load the app.", {
                         status: 503,
                         headers: { "Content-Type": "text/plain; charset=utf-8" }
@@ -94,20 +101,17 @@ self.addEventListener("fetch", (event) => {
         return;
     }
 
-    // Cache-first with background revalidation for same-origin static assets
+    // Cache-first for heavy media/assets (images & sounds)
     event.respondWith(
         caches.match(event.request).then((cached) => {
-            const networkFetch = fetch(event.request)
-                .then((response) => {
-                    if (response && response.ok && response.type === "basic") {
-                        const copy = response.clone();
-                        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-                    }
-                    return response;
-                })
-                .catch(() => cached);
-
-            return cached || networkFetch;
+            if (cached) return cached;
+            return fetch(event.request).then((response) => {
+                if (response && response.ok && response.type === "basic") {
+                    const copy = response.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+                }
+                return response;
+            });
         })
     );
 });

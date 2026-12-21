@@ -51,6 +51,7 @@
     let timerInterval = null;
     let endTimestamp = null;
     let completedPomodoros = 0;
+    let unloggedFocusSeconds = 0;
     let audioCtx = null;
 
     // DOM Elements
@@ -147,6 +148,8 @@
     const leaveByInput = document.getElementById("leave-by-input");
     const clearLeaveByBtn = document.getElementById("clear-leave-by");
     const plannerSummaryEl = document.getElementById("planner-summary");
+
+    const TAB_ID = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
     let tasks = loadTasks();
     let pinnedTaskId = loadPinnedTaskId();
@@ -281,6 +284,7 @@
 
     function switchMode(newMode, autoStart = false) {
         pauseTimer();
+        unloggedFocusSeconds = 0;
         currentMode = newMode;
         remainingSeconds = getDurationForMode(newMode);
 
@@ -351,6 +355,8 @@
                 isRunning,
                 endTimestamp,
                 completedPomodoros,
+                unloggedFocusSeconds,
+                ownerTabId: isRunning ? TAB_ID : null,
                 savedAt: Date.now()
             }));
         } catch {
@@ -382,6 +388,9 @@
             if (typeof saved.completedPomodoros === "number" && saved.completedPomodoros >= 0 && saved.completedPomodoros < 4) {
                 completedPomodoros = Math.floor(saved.completedPomodoros);
             }
+            if (typeof saved.unloggedFocusSeconds === "number" && saved.unloggedFocusSeconds >= 0 && saved.unloggedFocusSeconds < 3600) {
+                unloggedFocusSeconds = Math.floor(saved.unloggedFocusSeconds);
+            }
 
             currentMode = saved.mode;
             modeRadios.forEach((radio) => {
@@ -410,6 +419,18 @@
         }
     }
 
+    function logElapsedFocusSeconds(deltaSeconds) {
+        if (currentMode !== "pomodoro" || deltaSeconds <= 0) return;
+        unloggedFocusSeconds += deltaSeconds;
+        if (unloggedFocusSeconds >= 60) {
+            const minsToLog = Math.floor(unloggedFocusSeconds / 60);
+            unloggedFocusSeconds -= minsToLog * 60;
+            addDailyFocusMinutes(minsToLog);
+            window.StudyHub?.recordSessionMinutes(minsToLog);
+            persistTimerState();
+        }
+    }
+
     function startTimer() {
         if (isRunning) return;
         showRecoveryNotice("");
@@ -425,17 +446,21 @@
         timerInterval = setInterval(() => {
             const diff = Math.ceil((endTimestamp - Date.now()) / 1000);
             if (diff <= 0) {
+                const elapsed = Math.max(0, remainingSeconds);
                 remainingSeconds = 0;
+                logElapsedFocusSeconds(elapsed);
                 renderDisplay();
                 handleTimerComplete();
             } else if (diff !== remainingSeconds) {
+                const elapsed = Math.max(0, remainingSeconds - diff);
                 remainingSeconds = diff;
+                logElapsedFocusSeconds(elapsed);
                 renderDisplay();
             }
         }, 250);
     }
 
-    function pauseTimer() {
+    function pauseTimer(skipPersist = false) {
         if (!isRunning) return;
         isRunning = false;
         clearInterval(timerInterval);
@@ -445,11 +470,14 @@
         renderEndsAt();
         clearAutoDim();
         releaseWakeLock();
-        persistTimerState();
+        if (!skipPersist) {
+            persistTimerState();
+        }
     }
 
     function resetTimer() {
         pauseTimer();
+        unloggedFocusSeconds = 0;
         remainingSeconds = getDurationForMode(currentMode);
         renderDisplay();
         persistTimerState();
@@ -473,8 +501,14 @@
         pauseTimer();
 
         if (finishedMode === "pomodoro") {
-            addDailyFocusMinutes(settings.pomodoroMinutes);
-            window.StudyHub?.recordSessionMinutes(settings.pomodoroMinutes);
+            if (unloggedFocusSeconds >= 30) {
+                const extraMins = Math.round(unloggedFocusSeconds / 60);
+                if (extraMins > 0) {
+                    addDailyFocusMinutes(extraMins);
+                    window.StudyHub?.recordSessionMinutes(extraMins);
+                }
+            }
+            unloggedFocusSeconds = 0;
         }
 
         triggerVisualPulse();
@@ -1633,6 +1667,26 @@
     renderDailyFocusLog();
     renderTasks();
     renderPinnedTask();
+
+    window.addEventListener("storage", (e) => {
+        if (e.key === TIMER_RECOVERY_KEY && e.newValue) {
+            try {
+                const remote = JSON.parse(e.newValue);
+                if (remote && remote.isRunning && remote.ownerTabId && remote.ownerTabId !== TAB_ID && isRunning) {
+                    pauseTimer(true);
+                    showRecoveryNotice("Timer started in another tab. Paused here to prevent double-counting.");
+                }
+            } catch {
+                // Ignore malformed storage payload
+            }
+        } else if (e.key === HISTORY_STORAGE_KEY) {
+            renderDailyFocusLog();
+            renderHistoryBars();
+        } else if (e.key === "studywithme_hub_data_v1") {
+            window.StudyHub?.reload();
+            renderDailyFocusLog();
+        }
+    });
 
     if ("serviceWorker" in navigator) {
         navigator.serviceWorker.register("./sw.js").catch(() => {});
